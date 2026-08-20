@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chromium-cli --session pizza)",
+      "WebSearch"
+    ]
+  }
+}
