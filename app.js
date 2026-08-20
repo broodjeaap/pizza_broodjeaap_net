@@ -14,8 +14,20 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;");
 }
 
+function isSafeUrl(url) {
+  if (/["'<>]/.test(url)) return false;
+  return /^https?:\/\//i.test(url) || /^[\w./-]+$/.test(url);
+}
+
 function inlineMarkdown(text) {
-  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  return escapeHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (match, alt, url) =>
+      isSafeUrl(url) ? `<img src="${url}" alt="${alt}">` : match
+    )
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, url) =>
+      isSafeUrl(url) ? `<a href="${url}" target="_blank" rel="noopener">${label}</a>` : match
+    );
 }
 
 function markdownToHtml(md) {
@@ -59,23 +71,38 @@ function markdownToHtml(md) {
   return html;
 }
 
+// Recipes can list more than one flour or water (a poolish has its own), so the
+// hydration slider works on the totals and splits them back over the components.
+function baseRoleTotal(recipe, role) {
+  return recipe.ingredients
+    .filter((i) => i.role === role)
+    .reduce((sum, i) => sum + i.baseAmount, 0);
+}
+
+// Yeast and honey are measured in fractions of a gram, so small amounts keep decimals.
+function roundAmount(amount) {
+  if (amount >= 10) return Math.round(amount);
+  if (amount >= 1) return Math.round(amount * 10) / 10;
+  return Math.round(amount * 100) / 100;
+}
+
 function computeIngredients(recipe, values) {
   const scaleFactor =
     (values.doughBalls * values.doughBallSizeG) /
     (recipe.baseDoughBalls * recipe.baseDoughBallSizeG);
 
-  const baseFlour = recipe.ingredients.find((i) => i.role === "flour").baseAmount;
-  const baseWater = recipe.ingredients.find((i) => i.role === "water").baseAmount;
+  const baseFlour = baseRoleTotal(recipe, "flour");
+  const baseWater = baseRoleTotal(recipe, "water");
   const flourWaterSum = (baseFlour + baseWater) * scaleFactor;
   const flour = flourWaterSum / (1 + values.hydration / 100);
   const water = flourWaterSum - flour;
 
   return recipe.ingredients.map((ing) => {
     let amount;
-    if (ing.role === "flour") amount = flour;
-    else if (ing.role === "water") amount = water;
+    if (ing.role === "flour") amount = flour * (ing.baseAmount / baseFlour);
+    else if (ing.role === "water") amount = water * (ing.baseAmount / baseWater);
     else amount = ing.baseAmount * scaleFactor;
-    return { ...ing, amount: Math.round(amount) };
+    return { ...ing, amount: roundAmount(amount) };
   });
 }
 
@@ -92,8 +119,8 @@ function renderPicker() {
 }
 
 function baseHydration(recipe) {
-  const flour = recipe.ingredients.find((i) => i.role === "flour").baseAmount;
-  const water = recipe.ingredients.find((i) => i.role === "water").baseAmount;
+  const flour = baseRoleTotal(recipe, "flour");
+  const water = baseRoleTotal(recipe, "water");
   return Math.round((water / flour) * 100);
 }
 

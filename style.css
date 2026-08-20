@@ -154,6 +154,16 @@ main {
   padding-top: 1.5rem;
 }
 
+.instructions h4 {
+  margin: 1.4rem 0 0.4rem;
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.instructions p {
+  line-height: 1.5;
+}
+
 .instructions ol {
   padding-left: 1.2rem;
 }
@@ -161,6 +171,18 @@ main {
 .instructions li {
   margin-bottom: 0.6rem;
   line-height: 1.5;
+}
+
+.instructions a {
+  color: var(--accent);
+}
+
+.instructions img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.6rem 0;
+  border-radius: 8px;
 }
 
 .loading,
